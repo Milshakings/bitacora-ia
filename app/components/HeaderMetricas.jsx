@@ -7,6 +7,7 @@ export default function HeaderMetricas({
   setPerfilActivo,
   metricasValidacion,
   totalHistorial,
+  estadoBorrador,
   onExportar,
   onImportar,
   onLimpiar,
@@ -47,6 +48,11 @@ export default function HeaderMetricas({
           <p className="text-sm text-slate-500">
             Captura offline-first, OCR local de diapositivas, paneles y síntesis ejecutiva.
           </p>
+          {estadoBorrador && (
+            <span className="inline-block mt-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+              {estadoBorrador}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
