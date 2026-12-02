@@ -48,11 +48,16 @@ export default function SeccionMultimedia({ fotos, setFotos, onTextoOCR, onIncre
     <>
       <section className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
         <div className="flex justify-between items-center border-b pb-2">
-          <h2 className="text-lg font-semibold text-slate-800">2. Captura de Pantallas y Fotos</h2>
+          <div>
+            <h2 className="text-lg font-semibold text-slate-800">2. Captura de Pantallas y Fotos</h2>
+            <p className="text-[11px] text-slate-400">
+              Las fotos se guardan automáticamente en tu borrador local.
+            </p>
+          </div>
           <div className="flex items-center gap-2">
             {leyendoOCR && (
               <span className="text-xs text-indigo-600 font-semibold animate-pulse">
-                🔍 Procesando OCR por bloques...
+                🔍 Procesando OCR...
               </span>
             )}
             <span className="text-xs font-medium text-slate-500">{fotos.length} / 7 fotos</span>
@@ -68,6 +73,15 @@ export default function SeccionMultimedia({ fotos, setFotos, onTextoOCR, onIncre
                 onClick={() => setFotoModal(fotoUrl)}
                 className="w-full h-full object-cover cursor-pointer hover:scale-105 transition"
               />
+              <a
+                href={fotoUrl}
+                download={`bitacora_foto_${index + 1}.jpg`}
+                title="Descargar copia en tu dispositivo"
+                onClick={(ev) => ev.stopPropagation()}
+                className="absolute top-1.5 left-1.5 bg-slate-900/75 hover:bg-slate-900 text-white rounded-full w-6 h-6 flex items-center justify-center text-[11px]"
+              >
+                ⬇️
+              </a>
               <button
                 type="button"
                 onClick={() => eliminarFoto(index)}
