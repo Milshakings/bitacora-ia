@@ -16,6 +16,14 @@ export default function HeaderMetricas({
   const [mostrarMetricas, setMostrarMetricas] = useState(false);
   const fileInputRef = useRef(null);
 
+  const bitacoras = metricasValidacion.bitacorasCreadas || 0;
+  const fotosOCR = metricasValidacion.fotosProcesadasOCR || 0;
+  const clicksLinkedin = metricasValidacion.busquedasLinkedin || 0;
+
+  const minutosAhorrados = bitacoras * 40;
+  const horasAhorradas = (minutosAhorrados / 60).toFixed(1);
+  const ahorroEstimadoCLP = (bitacoras * 21650).toLocaleString("es-CL");
+
   return (
     <div className="space-y-4">
       {perfilActivo === "demo" && (
@@ -86,7 +94,7 @@ export default function HeaderMetricas({
             onClick={() => setMostrarMetricas((prev) => !prev)}
             className="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-lg font-bold border border-indigo-200 transition"
           >
-            📊 Métricas ({metricasValidacion.bitacorasCreadas || 0})
+            📊 Métricas ({bitacoras})
           </button>
 
           <button
@@ -123,11 +131,16 @@ export default function HeaderMetricas({
       </header>
 
       {mostrarMetricas && (
-        <section className="bg-slate-900 text-white p-6 rounded-2xl shadow-lg border border-slate-700 space-y-4">
+        <section className="bg-slate-900 text-white p-6 rounded-2xl shadow-lg border border-slate-700 space-y-5">
           <div className="flex justify-between items-center border-b border-slate-700 pb-3">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-indigo-400">
-              🚀 Módulo de Validación de Campo ({perfilActivo === "principal" ? "Perfil Principal" : "Entorno Demo"})
-            </h3>
+            <div>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-indigo-400">
+                🚀 Validación de Campo y ROI Operativo ({perfilActivo === "principal" ? "Perfil Principal" : "Entorno Demo"})
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Estimación basada en ~40 min ahorrados y $21.650 CLP de valor recuperado por bitácora consolidada.
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => setMostrarMetricas(false)}
@@ -136,22 +149,40 @@ export default function HeaderMetricas({
               ✕ Cerrar
             </button>
           </div>
+
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="bg-slate-800 p-3 rounded-xl border border-slate-700">
               <span className="text-[10px] text-slate-400 font-semibold block uppercase">Bitácoras Creadas</span>
-              <span className="text-2xl font-black text-emerald-400">{metricasValidacion.bitacorasCreadas || 0}</span>
+              <span className="text-2xl font-black text-emerald-400">{bitacoras}</span>
             </div>
             <div className="bg-slate-800 p-3 rounded-xl border border-slate-700">
               <span className="text-[10px] text-slate-400 font-semibold block uppercase">Fotos Leídas con OCR</span>
-              <span className="text-2xl font-black text-sky-400">{metricasValidacion.fotosProcesadasOCR || 0}</span>
+              <span className="text-2xl font-black text-sky-400">{fotosOCR}</span>
             </div>
             <div className="bg-slate-800 p-3 rounded-xl border border-slate-700">
               <span className="text-[10px] text-slate-400 font-semibold block uppercase">Clicks LinkedIn</span>
-              <span className="text-2xl font-black text-indigo-400">{metricasValidacion.busquedasLinkedin || 0}</span>
+              <span className="text-2xl font-black text-indigo-400">{clicksLinkedin}</span>
             </div>
             <div className="bg-slate-800 p-3 rounded-xl border border-slate-700">
               <span className="text-[10px] text-slate-400 font-semibold block uppercase">Registros en Historial</span>
               <span className="text-2xl font-black text-amber-400">{totalHistorial}</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+            <div className="bg-slate-800/70 p-3.5 rounded-xl border border-slate-700/80">
+              <span className="text-[10px] text-slate-400 font-semibold block uppercase">Tiempo Consolidación Ahorrado</span>
+              <span className="text-lg font-extrabold text-white">
+                {minutosAhorrados} min <span className="text-xs font-normal text-slate-400">({horasAhorradas} hrs)</span>
+              </span>
+            </div>
+            <div className="bg-slate-800/70 p-3.5 rounded-xl border border-slate-700/80">
+              <span className="text-[10px] text-slate-400 font-semibold block uppercase">Valor Operativo Estimado</span>
+              <span className="text-lg font-extrabold text-emerald-400">${ahorroEstimadoCLP} CLP</span>
+            </div>
+            <div className="bg-slate-800/70 p-3.5 rounded-xl border border-slate-700/80">
+              <span className="text-[10px] text-slate-400 font-semibold block uppercase">Exposición de Datos en Nube</span>
+              <span className="text-lg font-extrabold text-sky-400">0% (100% Local Edge)</span>
             </div>
           </div>
         </section>
