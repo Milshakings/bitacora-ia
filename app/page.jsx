@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import "./globals.css";
 import { leerClaveBD, guardarClaveBD } from "./lib/db";
 import { sintetizarTextoAlgoritmico } from "./lib/nlp-ocr";
+import { exportarMinutaWord, exportarMinutaPDF } from "./lib/exportar";
 import HeaderMetricas from "./components/HeaderMetricas";
 import SeccionEvento from "./components/SeccionEvento";
 import SeccionMultimedia from "./components/SeccionMultimedia";
@@ -376,6 +377,20 @@ export default function BitacoraIA() {
     await limpiarBorrador();
   };
 
+  const entradaActualParaExportar = {
+    titulo: titulo.trim() || "Borrador de Minuta",
+    expositor: expositor || "No especificado",
+    organizacion: organizacion || "No especificada",
+    ubicacion: ubicacion || "Lugar no registrado",
+    tipo: tipoEvento,
+    area: areaFinal,
+    fecha: new Date().toLocaleString("es-CL"),
+    resumen: resultadoExperto?.resumen || "",
+    puntosClave: resultadoExperto?.puntosClave || [],
+    datosMetricas: resultadoExperto?.datosYMetricas || [],
+    tareas: resultadoExperto?.accionesSugeridas || []
+  };
+
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800 p-4 md:p-8 font-sans">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -469,6 +484,8 @@ export default function BitacoraIA() {
               cargandoIA={cargandoIA}
               onSintetizar={sintetizar}
               onGuardar={guardarEntrada}
+              onExportarWord={() => exportarMinutaWord(entradaActualParaExportar)}
+              onExportarPDF={() => exportarMinutaPDF(entradaActualParaExportar)}
             />
           </div>
 
@@ -476,6 +493,8 @@ export default function BitacoraIA() {
             perfilActivo={perfilActivo}
             historial={historial}
             onActualizarHistorial={actualizarHistorial}
+            onExportarWord={exportarMinutaWord}
+            onExportarPDF={exportarMinutaPDF}
           />
         </div>
       </div>
