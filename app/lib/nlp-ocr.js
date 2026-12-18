@@ -2,7 +2,7 @@
 
 import { createWorker } from "tesseract.js";
 
-export function preprocesarImagenParaOCR(base64Str, maxWidth = 1400) {
+export function preprocesarImagenParaOCR(base64Str, maxWidth = 1800) {
   return new Promise((resolve) => {
     const img = new Image();
     img.src = base64Str;
@@ -11,8 +11,8 @@ export function preprocesarImagenParaOCR(base64Str, maxWidth = 1400) {
       let width = img.width;
       let height = img.height;
 
-      if (width > 0 && width < 900) {
-        const factor = 900 / width;
+      if (width > 0 && width < 1200) {
+        const factor = 1200 / width;
         width = Math.round(width * factor);
         height = Math.round(height * factor);
       } else if (width > maxWidth) {
@@ -30,7 +30,8 @@ export function preprocesarImagenParaOCR(base64Str, maxWidth = 1400) {
       const imgData = ctx.getImageData(0, 0, width, height);
       const data = imgData.data;
 
-      const contraste = 1.35;
+      const contraste = 1.16;
+      const brillo = 10;
       const factorContraste =
         (259 * (contraste * 100 + 255)) / (255 * (259 - contraste * 100));
 
@@ -38,7 +39,7 @@ export function preprocesarImagenParaOCR(base64Str, maxWidth = 1400) {
         const gris = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
         const ajustado = Math.max(
           0,
-          Math.min(255, factorContraste * (gris - 128) + 128)
+          Math.min(255, factorContraste * (gris - 128) + 128 + brillo)
         );
         data[i] = ajustado;
         data[i + 1] = ajustado;
@@ -46,12 +47,12 @@ export function preprocesarImagenParaOCR(base64Str, maxWidth = 1400) {
       }
 
       ctx.putImageData(imgData, 0, 0);
-      resolve(canvas.toDataURL("image/jpeg", 0.9));
+      resolve(canvas.toDataURL("image/png"));
     };
   });
 }
 
-export function comprimirImagen(base64Str, maxWidth = 900, quality = 0.75) {
+export function comprimirImagen(base64Str, maxWidth = 1200, quality = 0.85) {
   return new Promise((resolve) => {
     const img = new Image();
     img.src = base64Str;
@@ -74,10 +75,78 @@ export function comprimirImagen(base64Str, maxWidth = 900, quality = 0.75) {
   });
 }
 
+const PALABRAS_CON_N_REAL = new Set([
+  "año", "años", "español", "española", "españoles", "campaña", "campañas",
+  "mañana", "pequeño", "pequeña", "pequeños", "pequeñas", "tamaño", "tamaños",
+  "señal", "señales", "compañía", "compañías", "diseño", "diseños",
+  "estrategia", "ingeniería", "compañero", "compañera", "enseñanza",
+  "cañón", "daño", "daños", "sueño", "sueños", "niño", "niña", "niños", "niñas"
+]);
+
+function corregirAporOyLLporN(texto) {
+  let salida = texto
+    .replace(/\beña\b/gi, (m) => (m[0] === m[0].toUpperCase() ? "Ella" : "ella"))
+    .replace(/\beñas\b/gi, (m) => (m[0] === m[0].toUpperCase() ? "Ellas" : "ellas"))
+    .replace(/\beño\b/gi, (m) => (m[0] === m[0].toUpperCase() ? "Ello" : "ello"))
+    .replace(/\beños\b/gi, (m) => (m[0] === m[0].toUpperCase() ? "Ellos" : "ellos"))
+    .replace(/\bañí\b/gi, (m) => (m[0] === m[0].toUpperCase() ? "Allí" : "allí"))
+    .replace(/\bañá\b/gi, (m) => (m[0] === m[0].toUpperCase() ? "Allá" : "allá"))
+    .replace(/([a-záéíóú])ñ([a-záéíóú])/gi, (match, antes, despues, offset, str) => {
+      const inicio = str.slice(0, offset + 1).search(/[a-záéíóúñ]+$/i);
+      const finMatch = str.slice(offset + 1).match(/^[a-záéíóúñ]+/i);
+      const palabraCompleta = (
+        (inicio >= 0 ? str.slice(offset + 1 - (str.slice(0, offset + 1).length - inicio), offset + 1) : "") +
+        "ñ" +
+        (finMatch ? finMatch[0] : "")
+      ).toLowerCase();
+
+      if (PALABRAS_CON_N_REAL.has(palabraCompleta)) {
+        return match;
+      }
+      if (palabraCompleta.endsWith("roño") || palabraCompleta.endsWith("roñlo")) {
+        return antes + "ll" + despues;
+      }
+      return match;
+    });
+
+  const reemplazosPuntuales = [
+    [/\bhisrico\b/gi, (m) => (m[0] === "H" ? "Hídrico" : "hídrico")],
+    [/\bsobisetracci[oó]n\b/gi, (m) => (m[0] === "S" ? "Sobreextracción" : "sobreextracción")],
+    [/\bsobreentracei[oó]n\b/gi, (m) => (m[0] === "S" ? "Sobreextracción" : "sobreextracción")],
+    [/\bsobreextracei[oó]n\b/gi, (m) => (m[0] === "S" ? "Sobreextracción" : "sobreextracción")],
+    [/\baguo\b/gi, (m) => (m[0] === "A" ? "Agua" : "agua")],
+    [/\bequilbrio\b/gi, (m) => (m[0] === "E" ? "Equilibrio" : "equilibrio")],
+    [/\bequiibrio\b/gi, (m) => (m[0] === "E" ? "Equilibrio" : "equilibrio")],
+    [/\bhirogeol[oó]g[ci]?o\b/gi, (m) => (m[0] === "H" ? "Hidrogeológico" : "hidrogeológico")],
+    [/\bevgo\s+formulado\b/gi, "Riesgo formulado"],
+    [/\bmvlomenta\b/gi, "implementa"],
+    [/\bsbap\b/gi, "SBAP"],
+    [/\bporo\b/gi, "para"],
+    [/\bpor\s+lo\s+monos\b/gi, "por lo menos"],
+    [/\bdesorrollo\b/gi, (m) => (m[0] === "D" ? "Desarrollo" : "desarrollo")],
+    [/\bdesorrollos\b/gi, (m) => (m[0] === "D" ? "Desarrollos" : "desarrollos")],
+    [/\bimpocto\b/gi, (m) => (m[0] === "I" ? "Impacto" : "impacto")],
+    [/\bmercodo\b/gi, (m) => (m[0] === "M" ? "Mercado" : "mercado")],
+    [/\bplon\b/gi, (m) => (m[0] === "P" ? "Plan" : "plan")],
+    [/\bdotos\b/gi, (m) => (m[0] === "D" ? "Datos" : "datos")],
+    [/\bvolor\b/gi, (m) => (m[0] === "V" ? "Valor" : "valor")],
+    [/\bmos\b/gi, (m) => (m[0] === "M" ? "Más" : "más")]
+  ];
+
+  for (const [patron, reemplazo] of reemplazosPuntuales) {
+    salida = salida.replace(patron, reemplazo);
+  }
+
+  return salida;
+}
+
 function limpiarRuidoOCR(texto) {
-  return texto
-    .replace(/[|]/g, "I")
-    .replace(/[©®™]/g, "")
+  const base = texto
+    .replace(/([a-záéíóúñ])\|([a-záéíóúñ])/gi, "$1l$2")
+    .replace(/([a-záéíóúñ])\|/g, "$1l")
+    .replace(/\|([a-záéíóúñ])/g, "l$1")
+    .replace(/([a-záéíóúñ])1([a-záéíóúñ])/g, "$1l$2")
+    .replace(/[©®™~`]/g, "")
     .replace(/[^\S\r\n]+/g, " ")
     .split("\n")
     .map((linea) => linea.trim())
@@ -85,19 +154,28 @@ function limpiarRuidoOCR(texto) {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+
+  return corregirAporOyLLporN(base);
 }
 
 export async function ejecutarOCRLocal(imageSrc) {
-  const imagenOptimizada = await preprocesarImagenParaOCR(imageSrc, 1400);
+  const imagenOptimizada = await preprocesarImagenParaOCR(imageSrc, 1800);
   const worker = await createWorker("spa");
   await worker.setParameters({
-    tessedit_pageseg_mode: "4",
-    preserve_interword_spaces: "1"
+    tessedit_pageseg_mode: "3",
+    preserve_interword_spaces: "1",
+    user_defined_dpi: "300"
   });
   const ret = await worker.recognize(imagenOptimizada);
   const crudo = ret.data.text ? ret.data.text.trim() : "";
+  const confianza = Math.round(ret.data.confidence || 0);
   await worker.terminate();
-  return limpiarRuidoOCR(crudo);
+
+  const textoLimpio = limpiarRuidoOCR(crudo);
+  if (confianza > 0 && confianza < 65) {
+    return `⚠️ [Nitidez ${confianza}% — revisa o acerca la toma]\n${textoLimpio}`;
+  }
+  return textoLimpio;
 }
 
 export function sintetizarTextoAlgoritmico(textoOriginal, area = "General") {
@@ -110,7 +188,9 @@ export function sintetizarTextoAlgoritmico(textoOriginal, area = "General") {
     };
   }
 
-  const textoLimpio = textoOriginal
+  const textoPrecorregido = corregirAporOyLLporN(textoOriginal);
+
+  const textoLimpio = textoPrecorregido
     .replace(/\*\*|__|\*|_|>\s*💡\s*/g, "")
     .replace(/-\s*\[\s*[xX ]?\s*\]/g, "");
 
@@ -122,7 +202,7 @@ export function sintetizarTextoAlgoritmico(textoOriginal, area = "General") {
   const oraciones = textoLimpio
     .split(/[\n.]+|\b(?=[A-Z][a-z])/)
     .map((s) => s.trim())
-    .filter((s) => s.length > 5);
+    .filter((s) => s.length > 3);
 
   if (oraciones.length === 0) {
     return {
@@ -154,16 +234,23 @@ export function sintetizarTextoAlgoritmico(textoOriginal, area = "General") {
   oracionesPuntuadas.sort((a, b) => b.puntaje - a.puntaje);
 
   const patronAccion = /\b(hacer|contactar|revisar|llamar|pedir|enviar|comprar|implementar|cotizar|agendar|coordinar|validar|crear|desarrollar|evaluar|programar)\b/i;
-  const patronCifras = /(\d+[\d.,]*%?|\$\d+[\d.,]*|\b(19|20)\d{2}\b)/i;
+  const patronPrioridadAlta = /\b(ps\s*:\s*muy\s+alta|ps\s*:\s*alta|prioridad\s+alta|urgente|cr[ií]tico)\b/i;
+  const patronCifras = /(\d+[\d.,]*%?|\$\d+[\d.,]*|[a-zA-Z]+\s*[><=]\s*\d+|\b(19|20)\d{2}\b)/i;
 
   const acciones = [];
   const datosMetricas = [];
   const conceptosLimpios = [];
 
   oraciones.forEach((oracion) => {
-    if (patronAccion.test(oracion)) acciones.push(oracion);
-    else if (patronCifras.test(oracion)) datosMetricas.push(oracion);
-    else conceptosLimpios.push(oracion);
+    if (patronPrioridadAlta.test(oracion)) {
+      acciones.push(`🚨 ${oracion}`);
+    } else if (patronAccion.test(oracion)) {
+      acciones.push(oracion);
+    } else if (patronCifras.test(oracion)) {
+      datosMetricas.push(oracion);
+    } else {
+      conceptosLimpios.push(oracion);
+    }
   });
 
   const mejorOracion = oracionesPuntuadas[0]?.texto || oraciones[0];
